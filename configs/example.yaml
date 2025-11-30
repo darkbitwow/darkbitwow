@@ -1,0 +1,31 @@
+interval: "15s"
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+  metrics_path: "/metrics"
+  enable_pprof: false
+  pprof_bind: "127.0.0.1:6060"
+
+thresholds:
+  latency_warn_ms: 800
+  latency_crit_ms: 2000
+  consecutive_failures_for_alert: 3
+  cooldown_seconds: 60
+
+discord:
+  webhook_url: ""
+  mention: ""
+
+chains:
+  - name: "cosmoshub"
+    type: "cosmos"
+    rpc_urls: ["https://cosmos-rpc.publicnode.com:443"]
+    timeout_ms: 4000
+    expected_chain_id: "cosmoshub-4"
+    tags: { env: "public" }
+  - name: "solana-mainnet"
+    type: "solana"
+    rpc_urls: ["https://api.mainnet-beta.solana.com"]
+    timeout_ms: 4000
+    tags: { env: "public" }
