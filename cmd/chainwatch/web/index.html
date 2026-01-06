@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chainwatch</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; background: #0f0f12; color: #e4e4e7; }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 900px; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border: 1px solid #27272a; }
+    th { background: #18181b; }
+    tr:nth-child(even) { background: #18181b; }
+    .ok { color: #22c55e; }
+    .err { color: #ef4444; }
+    .meta { color: #71717a; font-size: 0.875rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Chainwatch</h1>
+  <p class="meta">Cross-chain node health — data from <code>/v1/status</code></p>
+  <table>
+    <thead>
+      <tr>
+        <th>Chain</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Latency (ms)</th>
+        <th>Height / Slot</th>
+        <th>Peers</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="6">Loading…</td></tr>
+    </tbody>
+  </table>
+  <script src="app.js"></script>
+</body>
+</html>
