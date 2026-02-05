@@ -26,17 +26,17 @@ import (
 var webFS embed.FS
 
 func main() {
-	configPath := flag.String("config", "", "Path to YAML config file")
-	jsonOut := flag.Bool("json", false, "Output as JSON (for check command)")
-	flag.Parse()
-
-	args := flag.Args()
-	if len(args) == 0 {
+	if len(os.Args) < 2 {
 		printUsage()
 		os.Exit(2)
 	}
+	cmd := os.Args[1]
+	rest := os.Args[2:]
+	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
+	configPath := fs.String("config", "", "Path to YAML config file")
+	jsonOut := fs.Bool("json", false, "Output as JSON (for check command)")
+	_ = fs.Parse(rest)
 
-	cmd := args[0]
 	switch cmd {
 	case "validate-config":
 		if *configPath == "" {
