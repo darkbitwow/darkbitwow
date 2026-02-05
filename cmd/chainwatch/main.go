@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -148,18 +149,28 @@ func runServe(configPath string) error {
 		return fmt.Errorf("embed web: %w", err)
 	}
 	webHandler := http.FileServer(http.FS(webRoot))
+	topMux.Handle("/index.html", webHandler)
+	topMux.Handle("/app.js", webHandler)
 	topMux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" && r.URL.Path != "/index.html" && r.URL.Path != "/app.js" {
+		if r.URL.Path != "/" {
 			apiServer.ServeHTTP(w, r)
 			return
 		}
-		if r.URL.Path == "/" {
-			r.URL.Path = "/index.html"
+		// Serve index.html directly to avoid any redirect (ERR_TOO_MANY_REDIRECTS)
+		index, err := fs.ReadFile(webRoot, "index.html")
+		if err != nil {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
 		}
-		webHandler.ServeHTTP(w, r)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		if _, err := w.Write(index); err != nil {
+			log.Printf("write index: %v", err)
+		}
 	}))
 
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
+	log.Printf("chainwatch listening on http://%s (dashboard at /)", addr)
 	srv := &http.Server{Addr: addr, Handler: topMux}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

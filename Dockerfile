@@ -11,6 +11,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /chainwatch ./cmd/chai
 FROM alpine:3.19
 RUN apk add --no-cache ca-certificates
 COPY --from=builder /chainwatch /chainwatch
+EXPOSE 8080
 USER nobody
 ENTRYPOINT ["/chainwatch"]
 CMD ["serve", "--config", "/config/config.yaml"]
