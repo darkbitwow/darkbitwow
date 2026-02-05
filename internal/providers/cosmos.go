@@ -48,7 +48,7 @@ func CosmosProbe(ctx context.Context, rpcURL string, timeout time.Duration) Resu
 		res.LatencyMs = time.Since(start).Milliseconds()
 		return res
 	}
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort close after read
 	if resp.StatusCode != http.StatusOK {
 		res.LastError = fmt.Sprintf("status: %d", resp.StatusCode)
 		res.LatencyMs = time.Since(start).Milliseconds()
@@ -71,14 +71,19 @@ func CosmosProbe(ctx context.Context, rpcURL string, timeout time.Duration) Resu
 
 	// GET /net_info
 	netURL := rpcURL + "/net_info"
-	req2, _ := http.NewRequestWithContext(ctx, http.MethodGet, netURL, nil)
+	req2, err := http.NewRequestWithContext(ctx, http.MethodGet, netURL, nil)
+	if err != nil {
+		res.Healthy = true
+		res.LatencyMs = time.Since(start).Milliseconds()
+		return res
+	}
 	resp2, err := client.Do(req2)
 	if err != nil {
 		res.Healthy = true
 		res.LatencyMs = time.Since(start).Milliseconds()
 		return res
 	}
-	defer func() { _ = resp2.Body.Close() }()
+	defer func() { _ = resp2.Body.Close() }() //nolint:errcheck // best-effort close after read
 	if resp2.StatusCode == http.StatusOK {
 		var ni cosmosNetInfo
 		if json.NewDecoder(resp2.Body).Decode(&ni) == nil {

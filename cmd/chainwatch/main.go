@@ -35,7 +35,10 @@ func main() {
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
 	configPath := fs.String("config", "", "Path to YAML config file")
 	jsonOut := fs.Bool("json", false, "Output as JSON (for check command)")
-	_ = fs.Parse(rest)
+	if err := fs.Parse(rest); err != nil {
+		printUsage()
+		os.Exit(2)
+	}
 
 	switch cmd {
 	case "validate-config":
@@ -140,7 +143,10 @@ func runServe(configPath string) error {
 	topMux.Handle(metricsPath, promhttp.Handler())
 	topMux.HandleFunc("/healthz", apiServer.ServeHTTP)
 	topMux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) { apiServer.ServeHTTP(w, r) })
-	webRoot, _ := fs.Sub(webFS, "web")
+	webRoot, err := fs.Sub(webFS, "web")
+	if err != nil {
+		return fmt.Errorf("embed web: %w", err)
+	}
 	webHandler := http.FileServer(http.FS(webRoot))
 	topMux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" && r.URL.Path != "/index.html" && r.URL.Path != "/app.js" {
@@ -159,12 +165,16 @@ func runServe(configPath string) error {
 	defer stop()
 	go func() {
 		<-ctx.Done()
-		_ = srv.Shutdown(context.Background())
+		if err := srv.Shutdown(context.Background()); err != nil && err != http.ErrServerClosed {
+			fmt.Fprintf(os.Stderr, "server shutdown: %v\n", err)
+		}
 	}()
 	go runner.Run(ctx)
 	if cfg.Server.EnablePprof && cfg.Server.PprofBind != "" {
 		go func() {
-			_ = http.ListenAndServe(cfg.Server.PprofBind, nil)
+			if err := http.ListenAndServe(cfg.Server.PprofBind, nil); err != nil && err != http.ErrServerClosed {
+				fmt.Fprintf(os.Stderr, "pprof listen: %v\n", err)
+			}
 		}()
 	}
 	return srv.ListenAndServe()

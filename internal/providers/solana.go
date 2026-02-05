@@ -25,7 +25,10 @@ type solanaRes struct {
 }
 
 func solanaCall(ctx context.Context, client *http.Client, rpcURL, method string, params []interface{}) (interface{}, error) {
-	body, _ := json.Marshal(solanaReq{JSONRPC: "2.0", ID: 1, Method: method, Params: params})
+	body, err := json.Marshal(solanaReq{JSONRPC: "2.0", ID: 1, Method: method, Params: params})
+	if err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, rpcURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -35,7 +38,7 @@ func solanaCall(ctx context.Context, client *http.Client, rpcURL, method string,
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort close after read
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("status: %d", resp.StatusCode)
 	}
@@ -72,9 +75,11 @@ func SolanaProbe(ctx context.Context, rpcURL string, timeout time.Duration) Resu
 	case float64:
 		res.Slot = int64(v)
 	case json.Number:
-		res.Slot, _ = v.Int64()
+		if slot, err := v.Int64(); err == nil {
+			res.Slot = slot
+		}
 	}
-	_, _ = solanaCall(ctx, client, rpcURL, "getVersion", nil)
+	_, _ = solanaCall(ctx, client, rpcURL, "getVersion", nil) //nolint:errcheck // optional version check
 	res.Healthy = true
 	res.LatencyMs = time.Since(start).Milliseconds()
 	return res

@@ -37,7 +37,9 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte("ok"))
+	if _, err := w.Write([]byte("ok")); err != nil {
+		return // response already sent, client may have disconnected
+	}
 }
 
 func (s *Server) v1Chains(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +56,9 @@ func (s *Server) v1Chains(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{"chains": chains})
+	if err := json.NewEncoder(w).Encode(map[string]interface{}{"chains": chains}); err != nil {
+		return // response may be partial; do not send second response
+	}
 }
 
 func (s *Server) v1Status(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +68,9 @@ func (s *Server) v1Status(w http.ResponseWriter, r *http.Request) {
 	}
 	current := s.store.Current()
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": current})
+	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": current}); err != nil {
+		return
+	}
 }
 
 func (s *Server) v1StatusHistory(w http.ResponseWriter, r *http.Request) {
@@ -85,5 +91,7 @@ func (s *Server) v1StatusHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	history := s.store.History(chain, limit)
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]interface{}{"history": history})
+	if err := json.NewEncoder(w).Encode(map[string]interface{}{"history": history}); err != nil {
+		return
+	}
 }

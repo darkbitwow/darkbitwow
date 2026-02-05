@@ -15,7 +15,7 @@ func TestSolanaProbe_Success(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"ok"}`))
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"ok"}`)) //nolint:errcheck // test mock
 	}))
 	defer srv.Close()
 
@@ -32,7 +32,7 @@ func TestSolanaProbe_Success(t *testing.T) {
 func TestSolanaProbe_WithSlot(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":200100}`))
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":200100}`)) //nolint:errcheck // test mock
 	}))
 	defer srv.Close()
 

@@ -13,10 +13,10 @@ func TestCosmosProbe_Success(t *testing.T) {
 		switch r.URL.Path {
 		case "/status":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"result":{"node_info":{"network":"cosmoshub-4"},"sync_info":{"latest_block_height":"12345","catching_up":false}}}`))
+			_, _ = w.Write([]byte(`{"result":{"node_info":{"network":"cosmoshub-4"},"sync_info":{"latest_block_height":"12345","catching_up":false}}}`)) //nolint:errcheck // test mock
 		case "/net_info":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"result":{"n_peers":"50"}}`))
+			_, _ = w.Write([]byte(`{"result":{"n_peers":"50"}}`)) //nolint:errcheck // test mock
 		default:
 			http.NotFound(w, r)
 		}

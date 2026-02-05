@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -67,7 +68,10 @@ func (d *Discord) send(content string, embed *discordEmbed) error {
 		embed.Timestamp = time.Now().UTC().Format(time.RFC3339)
 		payload.Embeds = []discordEmbed{*embed}
 	}
-	body, _ := json.Marshal(payload)
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
 	req, err := http.NewRequest(http.MethodPost, d.WebhookURL, bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -77,7 +81,7 @@ func (d *Discord) send(content string, embed *discordEmbed) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort close after read
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("webhook status %d", resp.StatusCode)
 	}
@@ -109,7 +113,9 @@ func (d *Discord) NotifyTransition(chainName, chainType, rpcURL string, healthy 
 			{Name: "Error", Value: errMsg, Inline: false},
 		},
 	}
-	_ = d.send(d.Mention, emb)
+	if err := d.send(d.Mention, emb); err != nil {
+		log.Printf("discord notify: %v", err)
+	}
 }
 
 // NotifyLatencyCrit implements agent.Notifier.
@@ -128,7 +134,9 @@ func (d *Discord) NotifyLatencyCrit(chainName, chainType, rpcURL string, latency
 			{Name: "Latency (ms)", Value: fmt.Sprintf("%d", latencyMs), Inline: true},
 		},
 	}
-	_ = d.send("", emb)
+	if err := d.send("", emb); err != nil {
+		log.Printf("discord notify: %v", err)
+	}
 }
 
 // NotifyConsecutiveFailures implements agent.Notifier.
@@ -147,5 +155,7 @@ func (d *Discord) NotifyConsecutiveFailures(chainName, chainType, rpcURL string,
 			{Name: "Failures", Value: fmt.Sprintf("%d", count), Inline: true},
 		},
 	}
-	_ = d.send("", emb)
+	if err := d.send("", emb); err != nil {
+		log.Printf("discord notify: %v", err)
+	}
 }
